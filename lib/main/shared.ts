@@ -1,5 +1,11 @@
-import { ipcMain } from 'electron'
-import { ipcSchemas, validateArgs, validateReturn, type ChannelArgs, type ChannelReturn } from '@/lib/conveyor/schemas'
+import { ipcMain } from "electron";
+import {
+	type ChannelArgs,
+	type ChannelReturn,
+	type ipcSchemas,
+	validateArgs,
+	validateReturn,
+} from "@/lib/conveyor/schemas";
 
 /**
  * Helper to register IPC handlers
@@ -8,18 +14,18 @@ import { ipcSchemas, validateArgs, validateReturn, type ChannelArgs, type Channe
  * @returns void
  */
 export const handle = <T extends keyof typeof ipcSchemas>(
-  channel: T,
-  handler: (...args: ChannelArgs<T>) => ChannelReturn<T>
+	channel: T,
+	handler: (...args: ChannelArgs<T>) => ChannelReturn<T>,
 ) => {
-  ipcMain.handle(channel, async (_, ...args) => {
-    try {
-      const validatedArgs = validateArgs(channel, args)
-      const result = await handler(...validatedArgs)
+	ipcMain.handle(channel, async (_, ...args) => {
+		try {
+			const validatedArgs = validateArgs(channel, args);
+			const result = await handler(...validatedArgs);
 
-      return validateReturn(channel, result)
-    } catch (error) {
-      console.error(`IPC Error in ${channel}:`, error)
-      throw error
-    }
-  })
-}
+			return validateReturn(channel, result);
+		} catch (error) {
+			console.error(`IPC Error in ${channel}:`, error);
+			throw error;
+		}
+	});
+};

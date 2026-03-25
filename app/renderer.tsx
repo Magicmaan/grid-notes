@@ -1,16 +1,12 @@
-import React from 'react'
-import ReactDOM from 'react-dom/client'
-import icon from '@/resources/build/icon.png?asset'
-import { WindowContextProvider, menuItems } from '@/app/components/window'
-import { ErrorBoundary } from './components/ErrorBoundary'
-import App from './app'
+import React from "react";
+import ReactDOM from "react-dom/client";
+import App from "./app";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 
-ReactDOM.createRoot(document.getElementById('app') as HTMLElement).render(
-  <React.StrictMode>
-    <ErrorBoundary>
-      <WindowContextProvider titlebar={{ title: 'electron-react-app', icon, menuItems }}>
-        <App />
-      </WindowContextProvider>
-    </ErrorBoundary>
-  </React.StrictMode>
-)
+ReactDOM.createRoot(document.getElementById("app") as HTMLElement).render(
+	<React.StrictMode>
+		<ErrorBoundary>
+			<App />
+		</ErrorBoundary>
+	</React.StrictMode>,
+);

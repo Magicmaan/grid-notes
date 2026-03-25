@@ -1,22 +1,57 @@
-@import './globals.css';
-@import './window.css';
+@import "./globals.css";
+@import "./window.css";
 
 body {
-  font-family:
-    system-ui,
-    -apple-system,
-    Arial,
-    Helvetica,
-    sans-serif;
-  font-size: 14px;
-  margin: 0;
-  overflow: hidden;
+	font-family: system-ui, -apple-system, Arial, Helvetica, sans-serif;
+	font-size: 14px;
+	margin: 0;
+	overflow: hidden;
 }
 
-html,
 body,
+main,
 #app {
-  height: 100%;
-  margin: 0;
-  line-height: 1.4;
+	max-height: 100svh;
+	margin: 0;
+	line-height: 1.4;
+}
+
+.root {
+	isolation: isolate;
+	height: 100%;
+}
+
+html {
+	height: 100svh;
+	max-height: 100svh;
+	min-height: 100svh;
+}
+
+.editor-grid-container {
+	opacity: 0.8;
+	background:
+		radial-gradient(
+			circle,
+			transparent 20%,
+			#e5e5f7 20%,
+			#e5e5f7 80%,
+			transparent 80%,
+			transparent
+		),
+		radial-gradient(
+			circle,
+			transparent 20%,
+			#e5e5f7 20%,
+			#e5e5f7 80%,
+			transparent 80%,
+			transparent
+		)
+		25px 25px,
+		linear-gradient(#444cf7 2px, transparent 2px) 0 -1px,
+		linear-gradient(90deg, #444cf7 2px, #e5e5f7 2px) -1px 0;
+	background-size:
+		50px 50px,
+		50px 50px,
+		25px 25px,
+		25px 25px;
 }

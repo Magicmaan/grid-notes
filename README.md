@@ -111,8 +111,8 @@ function MyComponent() {
 
   return (
     <div>
-      <button onClick={handleGetVersion}>Get Version</button>
-      <button onClick={windowMinimize}>Minimize Window</button>
+      <button type="button" onClick={handleGetVersion}>Get Version</button>
+      <button type="button" onClick={windowMinimize}>Minimize Window</button>
     </div>
   )
 }
@@ -249,7 +249,7 @@ function SettingsComponent() {
         </p>
       )}
 
-      <button onClick={() => saveTheme('dark')}>Set Dark Theme</button>
+      <button type="button" onClick={() => saveTheme('dark')}>Set Dark Theme</button>
     </div>
   )
 }
@@ -328,7 +328,7 @@ The project supports **Tailwind** for styling:
 ```ts
 // Example component with Tailwind classes
 const Button = () => (
-  <button className="px-4 py-2 text-white rounded-md">
+  <button type="button" className="px-4 py-2 text-white rounded-md">
     Click me
   </button>
 );
