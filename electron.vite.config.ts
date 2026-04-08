@@ -6,11 +6,14 @@ import topLevelAwait from "vite-plugin-top-level-await";
 import wasm from "vite-plugin-wasm";
 
 // Shared alias configuration
-const aliases = {
-	"@/app": resolve(__dirname, "app"),
-	"@/lib": resolve(__dirname, "lib"),
-	"@/resources": resolve(__dirname, "resources"),
-};
+const aliases = [
+	{ find: /^@\/lib\//, replacement: `${resolve(__dirname, "lib")}/` },
+	{ find: /^@\//, replacement: `${resolve(__dirname, "app")}/` },
+	{
+		find: /^@\/resources\//,
+		replacement: `${resolve(__dirname, "resources")}/`,
+	},
+];
 
 export default defineConfig({
 	main: {

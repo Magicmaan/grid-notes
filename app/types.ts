@@ -9,31 +9,34 @@ export type Note = {
 	updatedAt: Date;
 };
 
-export type NoteDisplay_ = {
-	x: number;
-	y: number;
-	width: number;
-	height: number;
-	center: () => { x: number; y: number };
-	noteId: string;
-	note: Note;
-};
-
 class NoteDisplay extends Rectangle {
-	noteId: string;
+	id: string;
 	note: Note;
-
-	constructor(
-		x: number,
-		y: number,
-		width: number,
-		height: number,
-		noteId: string,
-		note: Note,
-	) {
+	stat: boolean = false;
+	// position is in grid position, not absolute pixels
+	//   x: number;
+	//   y: number
+	//   width: number;
+	//   height: number;
+	constructor({
+		x,
+		y,
+		width,
+		height,
+		note,
+		stat = false,
+	}: {
+		x: number;
+		y: number;
+		width: number;
+		height: number;
+		note: Note;
+		stat?: boolean;
+	}) {
 		super({ x, y, width, height });
-		this.noteId = noteId;
+		this.id = note.id;
 		this.note = note;
+		this.stat = stat;
 	}
 
 	center(): Vector2D {

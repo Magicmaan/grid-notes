@@ -16,8 +16,11 @@ export function AppSidebar() {
 			</SidebarHeader>
 			<SidebarContent>
 				<SidebarGroup />
-				<button type="button" className="" onClick={() => nav("/page")}>
+				<button type="button" className="" onClick={() => nav("/editor")}>
 					go to notes
+				</button>
+				<button type="button" className="" onClick={() => nav("/note/1")}>
+					dev fullscreen note
 				</button>
 				<SidebarGroup />
 			</SidebarContent>

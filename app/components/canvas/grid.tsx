@@ -1,3 +1,4 @@
+import { GridBackground } from "react-grid-layout/extras";
 import { clsx } from "clsx";
 import {
 	useCallback,
@@ -6,9 +7,22 @@ import {
 	useRef,
 	useState,
 } from "react";
-import Note from "@/app/components/note";
-import { useEditorGridStore } from "@/app/providers/grid-provider";
-import ReactGridLayout, { useContainerWidth } from "react-grid-layout";
+import Note from "@/components/note";
+import { useEditorGridStore } from "@/providers/grid-provider";
+import ReactGridLayout, {
+	horizontalCompactor,
+	ResponsiveGridLayout,
+	noCompactor,
+	useContainerWidth,
+	GridLayout,
+	verticalCompactor,
+	ResizeHandleAxis,
+} from "react-grid-layout";
+import "react-grid-layout/css/styles.css";
+import "react-resizable/css/styles.css";
+import { useWindowSize } from "@uidotdev/usehooks";
+import EditorGridBackground from "./background";
+import Draggable from "react-draggable";
 function getScrollPosition(node: HTMLDivElement) {
 	return {
 		x: parseFloat(getComputedStyle(node).getPropertyValue("--scroll-x") || "0"),
@@ -89,21 +103,21 @@ function useGridPanAndSnap({
 	});
 
 	useEffect(() => {
-		const node = containerRef.current;
-		if (!node) return;
+		const appContent = document.getElementById("app-content");
+		if (!appContent) return;
 
-		node.addEventListener("mouseleave", handleMouseUp);
-		node.addEventListener("mouseup", handleMouseUp);
-		node.addEventListener("mousedown", handleMouseDown);
-		node.addEventListener("mousemove", handleMouseMove);
+		appContent.addEventListener("mouseleave", handleMouseUp);
+		appContent.addEventListener("mouseup", handleMouseUp);
+		appContent.addEventListener("mousedown", handleMouseDown);
+		appContent.addEventListener("mousemove", handleMouseMove);
 
 		return () => {
-			node.removeEventListener("mouseleave", handleMouseUp);
-			node.removeEventListener("mouseup", handleMouseUp);
-			node.removeEventListener("mousedown", handleMouseDown);
-			node.removeEventListener("mousemove", handleMouseMove);
+			appContent.removeEventListener("mouseleave", handleMouseUp);
+			appContent.removeEventListener("mouseup", handleMouseUp);
+			appContent.removeEventListener("mousedown", handleMouseDown);
+			appContent.removeEventListener("mousemove", handleMouseMove);
 		};
-	}, [containerRef]);
+	}, []);
 
 	return { mouseDown };
 }
@@ -118,16 +132,25 @@ function useGridViewportResize({
 	useEffect(() => {
 		const handleResize = () => {
 			if (!containerRef.current) return;
+			console.log(
+				"resizing grid viewport",
+				containerRef.current.clientWidth,
+				containerRef.current.clientHeight,
+			);
 			setViewportSize?.({
 				width: containerRef.current.clientWidth,
 				height: containerRef.current.clientHeight,
 			});
 		};
-
+		console.log("setting up grid viewport resize listener");
 		handleResize();
-		window.addEventListener("resize", handleResize);
+
+		const appContent = document.getElementById("app-content");
+		if (!appContent) return;
+
+		appContent.addEventListener("resize", handleResize);
 		return () => {
-			window.removeEventListener("resize", handleResize);
+			appContent.removeEventListener("resize", handleResize);
 		};
 	}, [containerRef, setViewportSize]);
 }
@@ -170,39 +193,59 @@ export default function EditorGrid({
 		isResizing: noteIsResizing,
 		zoomLevel,
 		setZoomLevel,
+		viewportSize,
 		setViewportSize,
 		elements,
+		columns,
+		rowHeight,
+		margin,
 	} = gridCtx;
-
-	const { mouseDown } = useGridPanAndSnap({
-		containerRef: ref,
-		disabled: noteIsDragging || noteIsResizing,
-	});
 	useGridViewportResize({ containerRef: ref, setViewportSize });
+	// useGridPanAndSnap({
+	// 	containerRef: ref,
+	// 	disabled: noteIsDragging || noteIsResizing,
+	// });
 	useWheelZoom({ zoomLevel, setZoomLevel });
+	const { mounted } = useContainerWidth();
+	const layout = Object.values(elements).map((display, idx) => ({
+		i: display.id,
+		x: idx * 1,
+		y: 1,
+		w: 2,
+		h: 1,
+		resizeHandles: [
+			"s",
+			"w",
+			"e",
+			"n",
+			"sw",
+			"nw",
+			"se",
+			"ne",
+		] as ResizeHandleAxis[],
+		static: display.stat,
+	}));
+
+	console.log("Rendering EditorGrid with elements:", elements);
 
 	return (
-		<div ref={ref} className="h-full w-full relative overflow-visible">
+		<div className="h-full w-full relative overflow-visible pointer-events-auto">
 			<div
-				className={clsx(
-					"flex h-full relative overflow-visible translate-x-(--scroll-x) translate-y-(--scroll-y)  duration-300 ease-out select-none",
-					!mouseDown && "transition-transform",
-				)}
+				ref={ref}
+				className={clsx("h-96! w-full relative ")}
 				id="editor-grid-container"
 				style={{
 					scrollSnapType: "both mandatory",
 				}}
 			>
-				{Object.values(elements).map((display) => (
-					<Note
-						key={display.note.id}
-						id={display.noteId}
-						// display={display}
-						updateNoteDisplay={(_updatedDisplay) => {
-							//   updateElement(display.noteId, updatedDisplay)
-						}}
-					/>
-				))}
+				<EditorGridBackground cellClassName="fill-primary-300/0 stroke-2 stroke-foreground-normal/25" />
+				{mounted && (
+					<div className="bg-debug-1 w-auto h-auto">
+						{Object.values(elements).map((display, i) => (
+							<Note id={display.id} key={display.id} fullscreen={false} />
+						))}
+					</div>
+				)}
 				{children}
 			</div>
 		</div>

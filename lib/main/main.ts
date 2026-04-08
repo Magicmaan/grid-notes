@@ -1,15 +1,21 @@
 import { electronApp, optimizer } from "@electron-toolkit/utils";
-import { app, BrowserWindow } from "electron";
+import { app, BrowserWindow, session } from "electron";
 import {
 	installExtension,
 	REACT_DEVELOPER_TOOLS,
 } from "electron-devtools-installer";
 import { createAppWindow } from "./app";
+import path from "path";
+import os from "os";
 
+const reactDevToolsPath = path.join(
+	os.homedir(),
+	"/.config/google-chrome/Default/Extensions/fmkadmapgofadopljbjfkapdkoienihi",
+);
 // This method will be called when Electron has finished
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
 	// Set app user model id for windows
 	electronApp.setAppUserModelId("com.electron");
 	// Create app window
@@ -18,6 +24,10 @@ app.whenReady().then(() => {
 	installExtension(REACT_DEVELOPER_TOOLS)
 		.then((ext) => console.log(`Added Extension:  ${ext.name}`))
 		.catch((err) => console.log("An error occurred: ", err));
+
+	await session.defaultSession.extensions.loadExtension(reactDevToolsPath, {
+		allowFileAccess: true,
+	});
 	// Default open or close DevTools by F12 in development
 	// and ignore CommandOrControl + R in production.
 	// see https://github.com/alex8088/electron-toolkit/tree/master/packages/utils

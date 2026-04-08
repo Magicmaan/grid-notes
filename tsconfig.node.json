@@ -13,10 +13,13 @@
 		"types": ["electron-vite/node"],
 		"baseUrl": ".",
 		"paths": {
-			"@/*": ["./*"],
-			"@app/*": ["./app/*"],
-			"@lib/*": ["./lib/*"],
-			"@resources/*": ["./resources/*"]
+			"@/lib/*": ["./lib/*"],
+			"@/components/*": ["./app/components/*"],
+			"@/hooks/*": ["./app/hooks/*"],
+			"@/pages/*": ["./app/pages/*"],
+			"@/providers/*": ["./app/providers/*"],
+			"@/resources/*": ["./resources/*"],
+			"@/*": ["./app/*"]
 		}
 	}
 }
