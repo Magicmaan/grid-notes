@@ -28,6 +28,17 @@
 }
 
 @theme inline {
+	--radius-xs: 0.25rem;
+	--radius-sm: 0.5rem;
+	--radius-md: 0.75rem;
+	--radius-lg: 1rem;
+	--radius-xl: 1.25rem;
+	--radius-2xl: initial;
+	--radius-3xl: initial;
+	--radius-4xl: initial;
+}
+
+@theme inline {
 	--color-*: initial;
 
 	--color-background-100: var(--background-100);

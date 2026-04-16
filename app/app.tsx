@@ -1,8 +1,6 @@
 import "./styles/app.css";
-import "react-grid-layout/css/styles.css";
-import "react-resizable/css/styles.css";
 
-import { BrowserRouter, Route, Routes, useParams } from "react-router";
+import { BrowserRouter, Route, Routes } from "react-router";
 import { AppSidebar } from "./components/sidebar";
 import { SidebarProvider } from "./components/ui/sidebar";
 import Canvas from "./pages/canvas";
@@ -10,11 +8,11 @@ import Home from "./pages/home";
 import Note from "./components/note";
 import NoteContextProvider from "./components/note/context";
 import { useEffect, useState } from "react";
-import { useEditorGridStore } from "./providers/grid-provider";
+import { useEditorGridStore } from "./providers/editor/store";
 import { NoteDisplay, type Note as NoteType } from "./types";
 // https://reactrouter.com/start/declarative/routing
 export default function App() {
-	const { tree, setElements, viewportSize } = useEditorGridStore();
+	const setElements = useEditorGridStore((s) => s.setElements);
 
 	const notes: NoteType[] = [
 		{
@@ -61,23 +59,17 @@ export default function App() {
 		},
 	];
 
-	const [noteDisplays, setNoteDisplays] = useState<NoteDisplay[]>(() => {
+	const [noteDisplays] = useState<NoteDisplay[]>(() => {
 		return notes.map(
 			(note, index) =>
-				new NoteDisplay(
-					//   x: Math.floor((Math.random() * 500) / 16) * 16,
-					//   y: Math.floor((Math.random() * 1000) / 16) * 16,
-					{
-						x: index % 4,
-						y: Math.floor(index / 4),
-						//   width: 16 * 30,
-						//   height: 16 * 10,
-						width: 16 * 30,
-						height: 16 * 10,
-						note: note,
-						stat: false,
-					},
-				),
+				new NoteDisplay({
+					x: index % 4,
+					y: Math.floor(index / 4),
+					width: 8,
+					height: 1,
+					note: note,
+					stat: false,
+				}),
 		);
 	});
 
@@ -91,7 +83,7 @@ export default function App() {
 					<SidebarProvider className="p-4 bg-primary-400 gap-4 h-screen max-h-screen">
 						<AppSidebar />
 						<div
-							className="flex-1  rounded-2xl overflow-clip p-2 bg-primary-500/50"
+							className="flex-1  rounded-lg overflow-clip bg-primary-300"
 							id="app-content"
 						>
 							<Routes>

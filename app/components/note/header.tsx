@@ -5,7 +5,10 @@ export default function NoteHeader() {
 	return (
 		<div
 			ref={ref}
-			className="w-full bg-primary-100 h-1/3 rounded-2xl absolute flex flex-col -z-10 top-0"
-		></div>
+			className="w-full h-1/3 rounded-md flex flex-col top-0 text-foreground-bold left-0"
+		>
+			<h3>A Note</h3>
+			AHHH
+		</div>
 	);
 }

@@ -1,4 +1,4 @@
-import { useEditorGridStore } from "@/providers/grid-provider";
+import { useEditorGridStore } from "@/providers/editor/store";
 /**
  * GridBackground component
  *
@@ -8,10 +8,8 @@ import { useEditorGridStore } from "@/providers/grid-provider";
  * Includes spotlight effect that shows grid only within a radius around the mouse.
  */
 
-import * as React from "react";
-import { useMemo, useCallback, useRef } from "react";
-import { calcGridCellDimensions } from "react-grid-layout/core";
-import type { GridCellConfig } from "react-grid-layout/core";
+import type * as React from "react";
+import { useMemo, useRef } from "react";
 
 export interface EditorBackgroundProps {
 	/**
@@ -61,61 +59,32 @@ export interface EditorBackgroundProps {
  * Renders a visual grid that aligns with GridLayout cells. Position this
  * behind your GridLayout using CSS positioning.
  *
- * @example
- * ```tsx
- * import { GridBackground } from 'react-grid-layout/extras';
- *
- * function MyGrid() {
- *   const { width, containerRef, mounted } = useContainerWidth();
- *
- *   return (
- *     <div ref={containerRef} style={{ position: 'relative' }}>
- *       {mounted && (
- *         <>
- *           <GridBackground
- *             width={width}
- *             cols={12}
- *             rowHeight={30}
- *             margin={[10, 10]}
- *             rows={10}
- *             color="#f0f0f0"
- *           />
- *           <GridLayout width={width} gridConfig={{ cols: 12, rowHeight: 30 }}>
- *             {children}
- *           </GridLayout>
- *         </>
- *       )}
- *     </div>
- *   );
- * }
- * ```
  */
 export function EditorBackground({
 	// width,
 	// cols,
 	// rowHeight,
 	// margin = [10, 10],
-	containerPadding,
+	containerPadding: _containerPadding,
 	rows = 10,
 	height,
-	color = "#e0e0e000",
-	borderRadius = 4,
+	color: _color = "#e0e0e000",
+	borderRadius: _borderRadius = 4,
 	className,
 	style,
-	cellClassName,
+	cellClassName: _cellClassName,
 }: EditorBackgroundProps): React.ReactElement {
-	const gridCtx = useEditorGridStore();
-	const {
-		viewportSize,
-		columns: cols,
-		rowHeight,
-		margin,
-		spotlightEnabled,
-		mousePosition,
-		spotlightRadius,
-		spotlightFalloff,
-	} = gridCtx;
-	const width = viewportSize?.width || 100;
+	const viewportSize = useEditorGridStore((s) => s.viewportSize);
+	const cols = useEditorGridStore((s) => s.columns);
+	const [gridSizeWidth, gridSizeHeight] = useEditorGridStore((s) => s.gridSize);
+	const spotlightEnabled = useEditorGridStore((s) => s.spotlightEnabled);
+	const mousePosition = useEditorGridStore((s) => s.mousePosition);
+	const spotlightRadius = useEditorGridStore((s) => s.spotlightRadius);
+	const spotlightFalloff = useEditorGridStore((s) => s.spotlightFalloff);
+	const viewportWidth = viewportSize?.width || 100;
+	const viewportHeight = viewportSize?.height || 300;
+	const cellWidth = Math.max(1, gridSizeWidth);
+	const cellHeight = Math.max(1, gridSizeHeight);
 
 	// Use refs to maintain stable IDs across renders
 	const gradientIdRef = useRef(
@@ -125,36 +94,36 @@ export function EditorBackground({
 		`spotlight-mask-${Math.random().toString(36).substr(2, 9)}`,
 	);
 
-	const dims = useMemo(
-		() =>
-			calcGridCellDimensions({
-				width,
-				cols,
-				rowHeight,
-				margin,
-				containerPadding,
-			}),
-		[width, cols, rowHeight, margin, containerPadding],
-	);
+	const dims = useMemo(() => {
+		const colCount = Math.max(
+			cols * 4,
+			Math.ceil(viewportWidth / cellWidth) * 4,
+		);
+
+		return {
+			cellWidth,
+			cellHeight,
+			offsetX: 0,
+			offsetY: 0,
+			gapX: 0,
+			gapY: 0,
+			colCount,
+		};
+	}, [cellWidth, cellHeight, cols, viewportWidth]);
 
 	// Calculate number of rows
 	const rowCount = useMemo(() => {
 		if (rows !== "auto") return rows;
 		if (height) {
-			// Calculate rows that fit in the given height
-			const padding = containerPadding ?? margin;
-			return Math.ceil(
-				(height - padding[1] * 2 + margin[1]) / (rowHeight + margin[1]),
-			);
+			return Math.ceil(height / cellHeight);
 		}
-		return 10;
-	}, [rows, height, rowHeight, margin, containerPadding]);
+		return Math.max(40, Math.ceil(viewportHeight / cellHeight) * 4);
+	}, [cellHeight, height, rows, viewportHeight]);
 
 	// Calculate total height
 	const totalHeight = useMemo(() => {
-		const padding = containerPadding ?? margin;
-		return padding[1] * 2 + rowCount * rowHeight + (rowCount - 1) * margin[1];
-	}, [rowCount, rowHeight, margin, containerPadding]);
+		return rowCount * cellHeight;
+	}, [cellHeight, rowCount]);
 
 	// Memoize spotlight gradient parameters - only update when mouse position or radius changes
 	const spotlightGradient = useMemo(() => {
@@ -175,12 +144,13 @@ export function EditorBackground({
 	// Generate cell rectangles - only when grid dimensions change
 	const cells = useMemo(() => {
 		const rects: React.ReactElement[] = [];
-		const { cellWidth, cellHeight, offsetX, offsetY, gapX, gapY } = dims;
+		const { cellWidth, cellHeight, offsetX, offsetY, gapX, gapY, colCount } =
+			dims;
 
 		const plusSize = Math.min(cellWidth, cellHeight) * 0.25; // Size of plus symbol
 
 		for (let row = 0; row < rowCount; row++) {
-			for (let col = 0; col < cols; col++) {
+			for (let col = 0; col < colCount; col++) {
 				// Position without margin, but size larger to compensate for gap
 				const x = col * (cellWidth + gapX);
 				const y = row * (cellHeight + gapY);
@@ -284,7 +254,7 @@ export function EditorBackground({
 		}
 
 		return rects;
-	}, [dims, rowCount, cols]);
+	}, [dims, rowCount]);
 
 	return (
 		<svg
@@ -293,7 +263,7 @@ export function EditorBackground({
 				position: "absolute",
 				top: 0,
 				left: 0,
-				width: width,
+				width: dims.colCount * cellWidth,
 				height: totalHeight,
 				pointerEvents: "none",
 				willChange: spotlightEnabled ? "opacity" : "auto",
@@ -313,7 +283,11 @@ export function EditorBackground({
 							gradientUnits="userSpaceOnUse"
 						>
 							<stop offset="0%" stopColor="white" stopOpacity="1" />
-							<stop offset={`${1}%`} stopColor="white" stopOpacity="0.5" />
+							<stop
+								offset={`${gradientStopOffset}%`}
+								stopColor="white"
+								stopOpacity="0.5"
+							/>
 							<stop offset="100%" stopColor="white" stopOpacity="0" />
 						</radialGradient>
 
@@ -322,7 +296,7 @@ export function EditorBackground({
 							<rect
 								x="0"
 								y="0"
-								width={width}
+								width={dims.colCount * cellWidth}
 								height={totalHeight}
 								fill={`url(#${gradientIdRef.current})`}
 							/>

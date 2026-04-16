@@ -7,20 +7,30 @@ import { cn } from "@/lib/utils";
 
 function ScrollArea({
 	className,
+	contentClassName,
 	children,
 	...props
-}: ScrollAreaPrimitive.Root.Props) {
+}: {
+	contentClassName?: string;
+} & ScrollAreaPrimitive.Root.Props) {
 	return (
 		<ScrollAreaPrimitive.Root
 			data-slot="scroll-area"
-			className={cn("relative", className)}
+			className={cn("relative box-border h-full rounded-lg!", className)}
 			{...props}
 		>
 			<ScrollAreaPrimitive.Viewport
 				data-slot="scroll-area-viewport"
-				className="size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:ring-foreground-normal/50 focus-visible:outline-1"
+				className="size-full rounded-lg"
 			>
-				{children}
+				<ScrollAreaPrimitive.Content
+					className={cn(
+						"flex rounded-lg flex-col gap-1 px-4",
+						contentClassName,
+					)}
+				>
+					{children}
+				</ScrollAreaPrimitive.Content>
 			</ScrollAreaPrimitive.Viewport>
 			<ScrollBar />
 			<ScrollAreaPrimitive.Corner />
@@ -39,14 +49,15 @@ function ScrollBar({
 			data-orientation={orientation}
 			orientation={orientation}
 			className={cn(
-				"flex touch-none p-px transition-colors select-none data-horizontal:h-2.5 data-horizontal:flex-col data-horizontal:border-t data-horizontal:border-t-transparent data-vertical:h-full data-vertical:w-2.5 data-vertical:border-l data-vertical:border-l-transparent",
+				"flex justify-center bg-debug-3 w-3 rounded-xs m-2 opacity-0 pointer-events-none",
+				"data-hovering:opacity-100 data-scrolling:opacity-100",
 				className,
 			)}
 			{...props}
 		>
 			<ScrollAreaPrimitive.Thumb
 				data-slot="scroll-area-thumb"
-				className="relative flex-1 rounded-full bg-primary-400"
+				className="w-full rounded-[inherit] bg-foreground"
 			/>
 		</ScrollAreaPrimitive.Scrollbar>
 	);

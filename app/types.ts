@@ -1,5 +1,26 @@
-import { Rectangle } from "@timohausmann/quadtree-ts";
 import { Vector2D, type Vector2DLike } from "@/lib/utils";
+
+/**
+ * Simple Rectangle class for geometry calculations
+ */
+class Rectangle {
+	x: number;
+	y: number;
+	width: number;
+	height: number;
+
+	constructor({
+		x,
+		y,
+		width,
+		height,
+	}: { x: number; y: number; width: number; height: number }) {
+		this.x = x;
+		this.y = y;
+		this.width = width;
+		this.height = height;
+	}
+}
 
 export type Note = {
 	id: string;
@@ -13,11 +34,9 @@ class NoteDisplay extends Rectangle {
 	id: string;
 	note: Note;
 	stat: boolean = false;
-	// position is in grid position, not absolute pixels
-	//   x: number;
-	//   y: number
-	//   width: number;
-	//   height: number;
+	// Geometry values are grid units and spans, not absolute pixels.
+	// x/y represent the top-left grid coordinate.
+	// width/height represent cell spans.
 	constructor({
 		x,
 		y,
@@ -59,8 +78,9 @@ class NoteDisplay extends Rectangle {
 	}
 
 	updatePosition(newPosition: Vector2DLike) {
-		this.x = newPosition.x;
-		this.y = newPosition.y;
+		const position = Vector2D.from(newPosition);
+		this.x = position.x;
+		this.y = position.y;
 	}
 }
 

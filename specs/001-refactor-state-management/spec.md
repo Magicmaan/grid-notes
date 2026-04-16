@@ -1,128 +1,109 @@
-# Feature Specification: [FEATURE NAME]
+# Feature Specification: Note Drag and Snap Reliability
 
-**Feature Branch**: `[###-feature-name]`  
-**Created**: [DATE]  
+**Feature Branch**: `001-refactor-state-management`  
+**Created**: April 11, 2026  
 **Status**: Draft  
-**Input**: User description: "$ARGUMENTS"
+**Input**: User description: "note dragging remains active after release and snap/commit is unreliable after drag optimization"
 
-## User Scenarios & Testing *(mandatory)*
+## Clarifications
 
-<!--
-  IMPORTANT: User stories should be PRIORITIZED as user journeys ordered by importance.
-  Each user story/journey must be INDEPENDENTLY TESTABLE - meaning if you implement just ONE of them,
-  you should still have a viable MVP (Minimum Viable Product) that delivers value.
-  
-  Assign priorities (P1, P2, P3, etc.) to each story, where P1 is the most critical.
-  Think of each story as a standalone slice of functionality that can be:
-  - Developed independently
-  - Tested independently
-  - Deployed independently
-  - Demonstrated to users independently
--->
+### Session 2026-04-11
 
-### User Story 1 - [Brief Title] (Priority: P1)
+- Q: What movement threshold should separate click from drag start? -> A: Use a `4px` screen-space movement threshold.
 
-[Describe this user journey in plain language]
+## User Scenarios and Testing
 
-**Why this priority**: [Explain the value and why it has this priority level]
+### User Story 1 - Reliable Drag Finalization (Priority: P1)
 
-**Independent Test**: [Describe how this can be tested independently - e.g., "Can be fully tested by [specific action] and delivers [specific value]"]
+Users can drag a note and release once to immediately finalize movement without lingering pointer tracking.
+
+**Why this priority**: This is the core bug and directly blocks normal editing.
+
+**Independent Test**: Drag any note and release once. The note must stop tracking the pointer immediately.
 
 **Acceptance Scenarios**:
 
-1. **Given** [initial state], **When** [action], **Then** [expected outcome]
-2. **Given** [initial state], **When** [action], **Then** [expected outcome]
+1. **Given** a note is dragged and released, **When** release occurs, **Then** exactly one finalize action runs
+2. **Given** release occurs outside the note bounds, **When** drag ends, **Then** tracking still ends immediately
+3. **Given** pointer capture is interrupted, **When** drag lifecycle ends, **Then** drag state resets and tracking stops
 
 ---
 
-### User Story 2 - [Brief Title] (Priority: P2)
+### User Story 2 - Deterministic Snap and Commit (Priority: P1)
 
-[Describe this user journey in plain language]
+Users can drag notes to valid cells and reliably commit snapped grid coordinates on release.
 
-**Why this priority**: [Explain the value and why it has this priority level]
+**Why this priority**: Finalization without correct commit still produces visible regressions.
 
-**Independent Test**: [Describe how this can be tested independently]
+**Independent Test**: Drag to a free cell and release once; note snaps and persists on first release.
 
 **Acceptance Scenarios**:
 
-1. **Given** [initial state], **When** [action], **Then** [expected outcome]
+1. **Given** a free destination cell, **When** drag ends, **Then** note snaps to nearest integer cell and persists
+2. **Given** an occupied destination cell, **When** drag ends, **Then** note returns to original coordinates
+3. **Given** a negative destination coordinate, **When** drag ends, **Then** note returns to original coordinates
 
 ---
 
-### User Story 3 - [Brief Title] (Priority: P3)
+### User Story 3 - No Note/Canvas Drag Collision (Priority: P2)
 
-[Describe this user journey in plain language]
+Note drag and canvas pan remain mutually exclusive so one gesture cannot move both.
 
-**Why this priority**: [Explain the value and why it has this priority level]
+**Why this priority**: Input collision is the major regression source introduced during optimization.
 
-**Independent Test**: [Describe how this can be tested independently]
+**Independent Test**: Start interaction on note and confirm canvas does not pan; start on empty canvas and confirm note does not drag.
 
 **Acceptance Scenarios**:
 
-1. **Given** [initial state], **When** [action], **Then** [expected outcome]
+1. **Given** pointer down on a note, **When** dragging, **Then** only note drag updates occur
+2. **Given** pointer down on empty canvas, **When** dragging, **Then** only canvas pan updates occur
+3. **Given** note drag is active, **When** canvas pan handlers receive pointer events, **Then** they perform no state updates
 
 ---
-
-[Add more user stories as needed, each with an assigned priority]
 
 ### Edge Cases
 
-<!--
-  ACTION REQUIRED: The content in this section represents placeholders.
-  Fill them out with the right edge cases.
--->
+- Pointer release outside viewport must still finalize drag exactly once.
+- Lost pointer capture must route through finalize logic and clear drag state.
+- Very small movement below `4px` screen-space threshold should be treated as click-like interaction and not commit a move.
+- Rapid consecutive drags must not leak listeners or carry stale offsets.
 
-- What happens when [boundary condition]?
-- How does system handle [error scenario]?
-
-## Requirements *(mandatory)*
-
-<!--
-  ACTION REQUIRED: The content in this section represents placeholders.
-  Fill them out with the right functional requirements.
--->
+## Requirements
 
 ### Functional Requirements
 
-- **FR-001**: System MUST [specific capability, e.g., "allow users to create accounts"]
-- **FR-002**: System MUST [specific capability, e.g., "validate email addresses"]  
-- **FR-003**: Users MUST be able to [key interaction, e.g., "reset their password"]
-- **FR-004**: System MUST [data requirement, e.g., "persist user preferences"]
-- **FR-005**: System MUST [behavior, e.g., "log all security events"]
+- **FR-001**: System MUST use a single authoritative note-drag finalization path for commit and cancel outcomes.
+- **FR-002**: System MUST guarantee drag cleanup (pointer refs, listeners, RAF, drag flags) exactly once per interaction.
+- **FR-003**: System MUST snap committed note positions to nearest integer grid coordinates on release.
+- **FR-004**: System MUST commit snapped coordinates only when destination area is valid and unoccupied.
+- **FR-005**: System MUST reject invalid destinations (negative or occupied) and restore original note position.
+- **FR-006**: System MUST prevent simultaneous note drag and canvas pan for a single pointer gesture.
+- **FR-007**: System MUST keep drag-preview updates transient and separate from persisted store coordinates until commit.
+- **FR-008**: System MUST terminate note tracking immediately on pointer up, pointer cancel, or lost capture.
+- **FR-009**: System MUST avoid stale visual transforms after successful commit.
+- **FR-010**: System MUST preserve existing grid semantics (`x`, `y`, `width`, `height` as grid units/spans).
+- **FR-011**: System MUST treat drag start as active only after at least `4px` screen-space pointer movement from press origin.
 
-*Example of marking unclear requirements:*
+### Key Entities
 
-- **FR-006**: System MUST authenticate users via [NEEDS CLARIFICATION: auth method not specified - email/password, SSO, OAuth?]
-- **FR-007**: System MUST retain user data for [NEEDS CLARIFICATION: retention period not specified]
+- **NoteDragSession**: Active interaction state containing pointer id, start coordinates, transient offsets, and lifecycle phase.
+- **DragFinalizeIntent**: Finalization decision payload indicating commit vs cancel.
+- **SnapCandidate**: Computed target grid coordinate pair derived from drag deltas and grid size.
+- **DragOwnership**: Input ownership state indicating whether note drag or canvas pan currently owns the pointer stream.
 
-### Key Entities *(include if feature involves data)*
-
-- **[Entity 1]**: [What it represents, key attributes without implementation]
-- **[Entity 2]**: [What it represents, relationships to other entities]
-
-## Success Criteria *(mandatory)*
-
-<!--
-  ACTION REQUIRED: Define measurable success criteria.
-  These must be technology-agnostic and measurable.
--->
+## Success Criteria
 
 ### Measurable Outcomes
 
-- **SC-001**: [Measurable metric, e.g., "Users can complete account creation in under 2 minutes"]
-- **SC-002**: [Measurable metric, e.g., "System handles 1000 concurrent users without degradation"]
-- **SC-003**: [User satisfaction metric, e.g., "90% of users successfully complete primary task on first attempt"]
-- **SC-004**: [Business metric, e.g., "Reduce support tickets related to [X] by 50%"]
+- **SC-001**: In 50 manual drag-release attempts, 100% of interactions terminate tracking immediately on first release.
+- **SC-002**: In 30 valid-drop attempts, 100% commit to snapped grid coordinates on first release.
+- **SC-003**: In 30 invalid-drop attempts (occupied or negative), 100% revert to original coordinates without residual offset.
+- **SC-004**: In mixed note/canvas drag arbitration checks (20 attempts), 0 interactions move both note and canvas.
+- **SC-005**: No stale transform artifacts remain after drag completion in repeated interactions.
 
 ## Assumptions
 
-<!--
-  ACTION REQUIRED: The content in this section represents placeholders.
-  Fill them out with the right assumptions based on reasonable defaults
-  chosen when the feature description did not specify certain details.
--->
-
-- [Assumption about target users, e.g., "Users have stable internet connectivity"]
-- [Assumption about scope boundaries, e.g., "Mobile support is out of scope for v1"]
-- [Assumption about data/environment, e.g., "Existing authentication system will be reused"]
-- [Dependency on existing system/service, e.g., "Requires access to the existing user profile API"]
+- Existing element storage and occupancy checks remain the source of truth.
+- Redesign is scoped to interaction lifecycle and does not introduce persistence changes.
+- Manual QA is acceptable for this iteration.
+- Existing viewport zoom behavior remains in place and must continue to work with note drag.

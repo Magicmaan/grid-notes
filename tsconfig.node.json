@@ -11,7 +11,6 @@
 		"composite": true,
 		"moduleResolution": "bundler",
 		"types": ["electron-vite/node"],
-		"baseUrl": ".",
 		"paths": {
 			"@/lib/*": ["./lib/*"],
 			"@/components/*": ["./app/components/*"],

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from "react";
-import { useEditorGridStore } from "@/providers/grid-provider";
-import { Vector2D } from "@/lib/utils";
+import { useEditorGridStore } from "@/providers/editor/store";
+import type { Vector2D } from "@/lib/utils";
 export interface SpotlightConfig {
 	enabled: boolean;
 	radius: number;
@@ -31,12 +31,10 @@ export function useSpotlight(
 	containerRef: React.RefObject<HTMLElement | null>,
 	config?: Partial<SpotlightConfig>,
 ) {
-	const {
-		setMousePosition,
-		setSpotlightEnabled,
-		setSpotlightRadius,
-		setSpotlightFalloff,
-	} = useEditorGridStore();
+	const setMousePosition = useEditorGridStore((s) => s.setMousePosition);
+	const setSpotlightEnabled = useEditorGridStore((s) => s.setSpotlightEnabled);
+	const setSpotlightRadius = useEditorGridStore((s) => s.setSpotlightRadius);
+	const setSpotlightFalloff = useEditorGridStore((s) => s.setSpotlightFalloff);
 
 	const hasMovedRef = useRef(false);
 	const rafRef = useRef<number | null>(null);
@@ -125,12 +123,7 @@ export function useSpotlight(
 				cancelAnimationFrame(rafRef.current);
 			}
 		};
-	}, [
-		handleMouseMove,
-		handleMouseEnter,
-		handleMouseLeave,
-		containerRef.current,
-	]);
+	}, [handleMouseMove, handleMouseEnter, handleMouseLeave, containerRef]);
 }
 
 /**
@@ -139,12 +132,15 @@ export function useSpotlight(
  * @returns Object containing current spotlight configuration and mouse position
  */
 export function useSpotlightState() {
-	const store = useEditorGridStore();
+	const enabled = useSpotlightSlice((s) => s.spotlightEnabled);
+	const radius = useSpotlightSlice((s) => s.spotlightRadius);
+	const falloff = useSpotlightSlice((s) => s.spotlightFalloff);
+	const mousePosition = useSpotlightSlice((s) => s.mousePosition);
 
 	return {
-		enabled: store.spotlightEnabled,
-		radius: store.spotlightRadius,
-		falloff: store.spotlightFalloff,
-		mousePosition: store.mousePosition as Vector2D | null,
+		enabled,
+		radius,
+		falloff,
+		mousePosition: mousePosition as Vector2D | null,
 	};
 }

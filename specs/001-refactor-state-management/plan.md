@@ -1,104 +1,146 @@
-# Implementation Plan: [FEATURE]
+# Implementation Plan: Note Drag and Snap Redesign
 
-**Branch**: `[###-feature-name]` | **Date**: [DATE] | **Spec**: [link]
-**Input**: Feature specification from `/specs/[###-feature-name]/spec.md`
-
-**Note**: This template is filled in by the `/speckit.plan` command. See `.specify/templates/plan-template.md` for the execution workflow.
+**Branch**: `001-refactor-state-management` | **Date**: 2026-04-11 | **Spec**: `/specs/001-refactor-state-management/spec.md`
+**Input**: Redesign note dragging and snap behavior to eliminate stuck tracking and release/commit regressions while preserving canvas pan behavior.
 
 ## Summary
 
-[Extract from feature spec: primary requirement + technical approach from research]
+Replace fragmented note drag release logic with a single authoritative lifecycle and finalize path. The redesign preserves existing grid coordinate semantics and occupancy validation, while introducing deterministic drag ownership arbitration between note drag and canvas pan.
 
 ## Technical Context
 
-<!--
-  ACTION REQUIRED: Replace the content in this section with the technical details
-  for the project. The structure here is presented in advisory capacity to guide
-  the iteration process.
--->
+**Language/Version**: TypeScript 5.9, React 19, Zustand 5, Electron renderer  
+**Primary Dependencies**: `zustand`, `immer`, `react-router`  
+**Storage**: In-memory editor store  
+**Testing**: Diagnostics + lint + manual interaction matrix  
+**Target Platform**: Electron desktop (Linux/macOS/Windows)  
+**Project Type**: Desktop app (React renderer)  
+**Performance Goals**: Drag preview updates at interaction-rate without introducing noticeable stutter under representative note counts  
+**Constraints**: Preserve grid semantics and occupancy checks; no resize reintroduction; avoid note/canvas gesture collisions  
+**Scale/Scope**: Note drag lifecycle, finalize path, and canvas-note input arbitration
 
-**Language/Version**: [e.g., Python 3.11, Swift 5.9, Rust 1.75 or NEEDS CLARIFICATION]  
-**Primary Dependencies**: [e.g., FastAPI, UIKit, LLVM or NEEDS CLARIFICATION]  
-**Storage**: [if applicable, e.g., PostgreSQL, CoreData, files or N/A]  
-**Testing**: [e.g., pytest, XCTest, cargo test or NEEDS CLARIFICATION]  
-**Target Platform**: [e.g., Linux server, iOS 15+, WASM or NEEDS CLARIFICATION]
-**Project Type**: [e.g., library/cli/web-service/mobile-app/compiler/desktop-app or NEEDS CLARIFICATION]  
-**Performance Goals**: [domain-specific, e.g., 1000 req/s, 10k lines/sec, 60 fps or NEEDS CLARIFICATION]  
-**Constraints**: [domain-specific, e.g., <200ms p95, <100MB memory, offline-capable or NEEDS CLARIFICATION]  
-**Scale/Scope**: [domain-specific, e.g., 10k users, 1M LOC, 50 screens or NEEDS CLARIFICATION]
+## Scope Notes and Non-Goals
+
+### In Scope
+
+- Single-path note drag finalization (`commit` or `cancel`).
+- Deterministic cleanup for each drag interaction (listeners, pointer refs, RAF, flags).
+- Snap/commit correctness to grid coordinates with occupancy and bounds validation.
+- Input ownership arbitration between note drag and canvas pan.
+- Removal of stale visual transform behavior after drag completion.
+
+### Out of Scope
+
+- New persistence behavior.
+- Feature expansion for note creation workflows.
+- Gesture-based pinch zoom and inertial panning.
+- UI redesign beyond interaction correctness.
 
 ## Constitution Check
 
-*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
+`.specify/memory/constitution.md` remains a placeholder template with no enforceable principles.
+Practical gates for this redesign:
 
-[Gates determined based on constitution file]
+- Gate A: Drag finalize executes exactly once per interaction.
+- Gate B: Drag tracking always terminates on release/cancel/lost capture.
+- Gate C: Commit/revert rules preserve grid occupancy and bounds constraints.
+- Gate D: Note drag and canvas pan are mutually exclusive.
+
+Status (pre-design): PASS.  
+Status (post-design): PASS.
 
 ## Project Structure
 
 ### Documentation (this feature)
 
 ```text
-specs/[###-feature]/
-├── plan.md              # This file (/speckit.plan command output)
-├── research.md          # Phase 0 output (/speckit.plan command)
-├── data-model.md        # Phase 1 output (/speckit.plan command)
-├── quickstart.md        # Phase 1 output (/speckit.plan command)
-├── contracts/           # Phase 1 output (/speckit.plan command)
-└── tasks.md             # Phase 2 output (/speckit.tasks command - NOT created by /speckit.plan)
+specs/001-refactor-state-management/
+├── plan.md
+├── research.md
+├── data-model.md
+├── quickstart.md
+├── contracts/
+│   └── note-drag-interactions.md
+└── tasks.md
 ```
 
 ### Source Code (repository root)
-<!--
-  ACTION REQUIRED: Replace the placeholder tree below with the concrete layout
-  for this feature. Delete unused options and expand the chosen structure with
-  real paths (e.g., apps/admin, packages/something). The delivered plan must
-  not include Option labels.
--->
 
 ```text
-# [REMOVE IF UNUSED] Option 1: Single project (DEFAULT)
-src/
-├── models/
-├── services/
-├── cli/
-└── lib/
-
-tests/
-├── contract/
-├── integration/
-└── unit/
-
-# [REMOVE IF UNUSED] Option 2: Web application (when "frontend" + "backend" detected)
-backend/
-├── src/
-│   ├── models/
-│   ├── services/
-│   └── api/
-└── tests/
-
-frontend/
-├── src/
-│   ├── components/
-│   ├── pages/
-│   └── services/
-└── tests/
-
-# [REMOVE IF UNUSED] Option 3: Mobile + API (when "iOS/Android" detected)
-api/
-└── [same as backend above]
-
-ios/ or android/
-└── [platform-specific structure: feature modules, UI flows, platform tests]
+app/
+├── components/
+│   ├── canvas/
+│   │   └── grid.tsx
+│   └── note/
+│       ├── index.tsx
+│       └── preview.tsx
+└── providers/
+    └── editor/
+        ├── hooks/
+        │   └── useUIStateSlice.ts
+        └── slices/
+            ├── elementsSlice.ts
+            └── uiStateSlice.ts
 ```
 
-**Structure Decision**: [Document the selected structure and reference the real
-directories captured above]
+**Structure Decision**: Keep redesign localized to note drag component, canvas arbitration, and existing editor store slices.
+
+## Phase 0 Research Scope Completed
+
+- Chosen: explicit note drag lifecycle state machine.
+- Chosen: single finalize path for commit/cancel.
+- Chosen: ownership arbitration to prevent note/canvas collision.
+
+See `/specs/001-refactor-state-management/research.md`.
+
+## Phase 1 Design Scope Completed
+
+- Data model for drag session/finalize intent in `/specs/001-refactor-state-management/data-model.md`.
+- Interaction contract in `/specs/001-refactor-state-management/contracts/note-drag-interactions.md`.
+- Verification sequence in `/specs/001-refactor-state-management/quickstart.md`.
 
 ## Complexity Tracking
 
-> **Fill ONLY if Constitution Check has violations that must be justified**
+No constitution exception tracking required while constitution is still a template.
 
-| Violation | Why Needed | Simpler Alternative Rejected Because |
-|-----------|------------|-------------------------------------|
-| [e.g., 4th project] | [current need] | [why 3 projects insufficient] |
-| [e.g., Repository pattern] | [specific problem] | [why direct DB access insufficient] |
+## Validation Plan
+
+- Lint validation on touched files.
+- Diagnostics validation on touched files.
+- Manual interaction matrix:
+  - release inside note bounds
+  - release outside viewport
+  - occupied drop
+  - negative drop
+  - lost capture/cancel
+  - note-vs-canvas arbitration
+
+## Rollback Criteria
+
+Rollback redesign changes if either condition occurs:
+
+1. Any interaction path still leaves drag tracking active after release/cancel.
+2. Valid-drop commit success rate drops below 100% in manual matrix execution.
+
+## Final Redesign Decisions and Root-Cause Notes
+
+### Root Cause Summary
+
+- Drag finalization logic was previously split across multiple release handlers, allowing divergent cleanup and occasional missing commit/reset behavior.
+- Pointer ownership between note drag and canvas pan had incomplete release/cancel cleanup, enabling stale gesture state.
+- Preview transform updates and persisted coordinate commits were not consistently separated, increasing risk of stale visual state.
+
+### Implemented Decisions
+
+- Consolidated all release paths into one idempotent `finalizeDrag` path in note preview.
+- Standardized lifecycle phases to `idle -> pressed -> dragging -> finalizing -> idle`.
+- Centralized drag cleanup for RAF, listeners, pointer refs, and UI drag flags.
+- Added deterministic window fallback handlers (`pointerup`, `pointercancel`, `blur`) routed to the same finalize path.
+- Preserved grid snap, occupancy rejection, and negative-coordinate rejection only in commit step.
+- Hardened canvas pan ownership cleanup on pointer-up/lost-capture paths.
+
+### Post-Implementation Validation Status
+
+- Type diagnostics: pass on modified note and canvas files.
+- Targeted lint: pass on modified note and canvas files.
+- Manual interaction matrix: pending (tracked in tasks as T029).
